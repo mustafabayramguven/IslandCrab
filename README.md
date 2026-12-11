@@ -6,7 +6,7 @@ Android için kamera deliğinin etrafında yaşayan bir ada. Hap değil.
 - **Halka = süren şeyler.** Müzik, zamanlayıcı, şarj lensi saran yaylardır, aynı anda olunca iç içe girerler.
 - **Damla = gelen şeyler.** Bildirim, gelen arama ve müzik kadranı lensten sıvı gibi süzülür, iş bitince deliğe geri emilir.
 
-Lense dokununca lensten bir kadran damlar. Halkayı parmağınla çevirerek şarkıyı sararsın, ortaya dokunarak duraklatırsın.
+Lense dokununca lensten bir kadran damlar. Halkayı parmağınla çevirerek şarkıyı sararsın, ortaya dokunarak duraklatırsın, sağa/sola kaydırarak şarkı değiştirirsin.
 
 ## Yapı
 

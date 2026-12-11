@@ -377,7 +377,7 @@ class IslandView(ctx: Context, private val g: Geo) : View(ctx) {
         val sub = if (Island.mediaArtist.isNotEmpty()) "${Island.mediaArtist} · $time" else time
         c.drawText(TextUtils.ellipsize(sub, center13, textW, TextUtils.TruncateAt.END).toString(), cx, g.cy + 418 * d, center13)
         center12.color = withAlpha(0xFF6E7480.toInt(), a)
-        val hint = if (playing) "halkayı çevir: sar · ortaya dokun: duraklat" else "duraklatıldı · ortaya dokun: oynat"
+        val hint = if (playing) "çevir: sar · kaydır: şarkı · dokun: duraklat" else "duraklatıldı · ortaya dokun: oynat"
         c.drawText(hint, cx, g.cy + 452 * d, center12)
         c.restore()
     }
@@ -455,7 +455,12 @@ class IslandView(ctx: Context, private val g: Geo) : View(ctx) {
                 }
                 val dx = e.x - downX
                 val dy = e.y - downY
-                if (dy < -24 * d && s[Snap.DROP_P] > 0.5f) {
+                val mediaOut = s[Snap.MEDIA_VIS] > 0.5f && s[Snap.DROP_P] < 0.5f
+                if (mediaOut && abs(dx) > 48 * d && abs(dx) > abs(dy) * 1.5f) {
+                    // swipe sideways on the dial or the small ring: next / previous track
+                    Island.skip(next = dx < 0)
+                    Island.kick()
+                } else if (dy < -24 * d && s[Snap.DROP_P] > 0.5f) {
                     // flick up: back into the lens
                     Core.dismissDrop()
                     Island.kick()

@@ -104,6 +104,18 @@ object Island {
         kick()
     }
 
+    fun skip(next: Boolean) {
+        if (demoMedia) {
+            // the demo has one song: start it over
+            demoPos = 0L
+            demoAt = now()
+            pushDemo()
+            return
+        }
+        val tc = mediaController?.transportControls ?: return
+        if (next) tc.skipToNext() else tc.skipToPrevious()
+    }
+
     fun seekTo(pos: Long) {
         if (demoMedia) {
             demoPos = pos

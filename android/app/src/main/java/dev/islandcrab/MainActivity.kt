@@ -96,6 +96,7 @@ class MainActivity : Activity() {
         col.addView(
             text(
                 "Lense dokun: kadran damlar. Kadranda halkayı çevir: şarkıyı sar. Ortaya dokun: duraklat. " +
+                    "Kadranda ya da küçük halkada sağa/sola kaydır: önceki/sonraki şarkı. " +
                     "Lense ya da boş yere dokun: kadran geri emilir.\n\n" +
                     "Bildirime dokun: uygulama açılır. Yukarı fırlat: deliğe geri emilir.",
                 14f, MUTED,
