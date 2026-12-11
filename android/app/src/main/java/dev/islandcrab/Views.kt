@@ -51,7 +51,7 @@ object Shapes {
     /** The plate under the dial that carries title, artist and hint. Overlaps the dial so the goo melts them together. */
     fun dialPlate(g: Geo, out: RectF) {
         val w = min(g.w - 32 * g.d, 360 * g.d)
-        out.set(g.cx - w / 2, g.cy + 330 * g.d, g.cx + w / 2, g.cy + 472 * g.d)
+        out.set(g.cx - w / 2, g.cy + 330 * g.d, g.cx + w / 2, g.cy + 440 * g.d)
     }
 
     /** The dial drips from the lens on a neck (CSS `dialIn`). */
@@ -145,7 +145,6 @@ class IslandView(ctx: Context, private val g: Geo) : View(ctx) {
     private val small = text(12f, Typeface.DEFAULT)
     private val big = text(20f, medium).apply { textAlign = Paint.Align.CENTER }
     private val center13 = text(13f, Typeface.DEFAULT).apply { textAlign = Paint.Align.CENTER }
-    private val center12 = text(12f, Typeface.DEFAULT).apply { textAlign = Paint.Align.CENTER }
     private val oval = RectF()
     private val card = RectF()
     private val tri = Path()
@@ -376,9 +375,6 @@ class IslandView(ctx: Context, private val g: Geo) : View(ctx) {
         val time = "${mmss(s[Snap.MEDIA_POS_S].toInt())} / ${mmss(s[Snap.MEDIA_DUR_S].toInt())}"
         val sub = if (Island.mediaArtist.isNotEmpty()) "${Island.mediaArtist} · $time" else time
         c.drawText(TextUtils.ellipsize(sub, center13, textW, TextUtils.TruncateAt.END).toString(), cx, g.cy + 418 * d, center13)
-        center12.color = withAlpha(0xFF6E7480.toInt(), a)
-        val hint = if (playing) "çevir: sar · kaydır: şarkı · dokun: duraklat" else "duraklatıldı · ortaya dokun: oynat"
-        c.drawText(hint, cx, g.cy + 452 * d, center12)
         c.restore()
     }
 
