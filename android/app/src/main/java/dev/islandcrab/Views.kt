@@ -48,6 +48,12 @@ object Shapes {
 
     fun dialCy(g: Geo) = g.cy + 224 * g.d
 
+    /** The plate under the dial that carries title, artist and hint. Overlaps the dial so the goo melts them together. */
+    fun dialPlate(g: Geo, out: RectF) {
+        val w = min(g.w - 32 * g.d, 360 * g.d)
+        out.set(g.cx - w / 2, g.cy + 330 * g.d, g.cx + w / 2, g.cy + 472 * g.d)
+    }
+
     /** The dial drips from the lens on a neck (CSS `dialIn`). */
     fun enterDial(c: Canvas, g: Geo, q: Float) {
         c.translate(0f, lerp(-90 * g.d, 0f, q))
@@ -113,6 +119,9 @@ class GooView(ctx: Context, private val g: Geo) : View(ctx) {
             c.save()
             Shapes.enterDial(c, g, dialP)
             c.drawCircle(g.cx, Shapes.dialCy(g), 134 * d, paint)
+            // the text sits on black too, so it reads on any screen behind it
+            Shapes.dialPlate(g, card)
+            c.drawRoundRect(card, 30 * d, 30 * d, paint)
             c.restore()
         }
     }
@@ -360,7 +369,7 @@ class IslandView(ctx: Context, private val g: Geo) : View(ctx) {
             c.drawPath(tri, fill)
         }
 
-        val textW = min(g.w - 40 * d, 340 * d)
+        val textW = min(g.w - 64 * d, 328 * d)
         big.color = withAlpha(0xFFF2F3F5.toInt(), a)
         c.drawText(TextUtils.ellipsize(Island.mediaTitle, big, textW, TextUtils.TruncateAt.END).toString(), cx, g.cy + 394 * d, big)
         center13.color = withAlpha(0xFF8A909B.toInt(), a)
