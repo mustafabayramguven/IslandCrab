@@ -1,0 +1,82 @@
+name: APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core
+
+      - name: Test Rust core
+        working-directory: core
+        run: cargo test
+
+      - name: Build Rust core for Android
+        working-directory: core
+        run: |
+          cargo install cargo-ndk --locked
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -P 29 \
+            -o ../android/app/src/main/jniLibs build --release
+
+      - name: Signing key (optional)
+        env:
+          KEYSTORE_B64: ${{ secrets.ISLAND_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/island.jks"
+            echo "ISLAND_KEYSTORE=$RUNNER_TEMP/island.jks" >> "$GITHUB_ENV"
+          fi
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Build APK
+        working-directory: android
+        env:
+          ISLAND_KS_PASS: ${{ secrets.ISLAND_KS_PASS }}
+        run: |
+          gradle assembleRelease --no-daemon -Pbuild=${{ github.run_number }}
+          mv app/build/outputs/apk/release/*.apk "app/build/outputs/apk/release/IslandCrab-0.1.${{ github.run_number }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IslandCrab-apk
+          path: android/app/build/outputs/apk/release/*.apk
+
+      - name: Release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v0.1.${{ github.run_number }}
+          name: IslandCrab 0.1.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          body: |
+            Otomatik build: ${{ github.sha }}
+
+            Kurulum: APK'yı indir, kur, uygulamayı açıp bildirim erişimini ve erişilebilirlik servisini aç.
+            Android 13+ sideload'da erişilebilirlik gri görünürse: Uygulama bilgisi → ⋮ → Kısıtlanmış ayarlara izin ver.
+          files: android/app/build/outputs/apk/release/*.apk
