@@ -30,6 +30,11 @@ pub extern "system" fn Java_dev_islandcrab_Core_setMedia(
 }
 
 #[no_mangle]
+pub extern "system" fn Java_dev_islandcrab_Core_setPlaying(_env: JNIEnv, _c: JClass, playing: jboolean, now: jlong) {
+    with(|e| e.set_playing(b(playing), now));
+}
+
+#[no_mangle]
 pub extern "system" fn Java_dev_islandcrab_Core_setTimer(_env: JNIEnv, _c: JClass, end: jlong, now: jlong) {
     with(|e| e.set_timer(end, now));
 }

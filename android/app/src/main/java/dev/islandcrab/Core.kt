@@ -7,6 +7,7 @@ object Core {
     }
 
     @JvmStatic external fun setMedia(present: Boolean, pos: Long, dur: Long, playing: Boolean, at: Long, speed: Float)
+    @JvmStatic external fun setPlaying(playing: Boolean, now: Long)
     @JvmStatic external fun setTimer(end: Long, now: Long)
     @JvmStatic external fun chargePlugged(level: Float, now: Long)
     @JvmStatic external fun chargeUnplugged()

@@ -193,15 +193,25 @@ class IslandView(ctx: Context, private val g: Geo) : View(ctx) {
         if (mediaVis > 0.001f) {
             val r = s[Snap.MEDIA_R] * d
             val prog = clamp01(s[Snap.MEDIA_PROG])
-            ring(c, r, mediaVis, Island.ACCENT, 360f * prog)
+            val playing = s[Snap.PLAYING] > 0.5f
+            // paused: the arc goes grey and two bars appear next to the lens
+            ring(c, r, mediaVis, if (playing) Island.ACCENT else PAUSED, 360f * prog)
             // the bead in the cover's colour rides on the tip of the arc
             val a = Math.toRadians((360.0 * prog) - 90.0)
             val bx = cx + r * cos(a).toFloat()
             val by = cy + r * sin(a).toFloat()
-            fill.color = withAlpha(Island.artColor, mediaVis)
+            val beadA = mediaVis * (if (playing) 1f else 0.45f)
+            fill.color = withAlpha(Island.artColor, beadA)
             c.drawCircle(bx, by, 5 * d, fill)
             beadEdge.alpha = (255 * mediaVis).toInt()
             c.drawCircle(bx, by, 5 * d, beadEdge)
+            val barsA = mediaVis * (1f - timerVis) * (1f - clamp01(s[Snap.CHARGE_VIS]) * (1f - dot)) * (if (playing) 0f else 1f)
+            if (barsA > 0.01f) {
+                fill.color = withAlpha(PAUSED_TEXT, barsA)
+                val x0 = cx + r + 8 * d
+                c.drawRoundRect(x0, cy - 6 * d, x0 + 3.5f * d, cy + 6 * d, d, d, fill)
+                c.drawRoundRect(x0 + 6.5f * d, cy - 6 * d, x0 + 10 * d, cy + 6 * d, d, d, fill)
+            }
         }
         if (chargeVis > 0.001f) {
             val green = 0xFF5BE38A.toInt()
@@ -325,23 +335,27 @@ class IslandView(ctx: Context, private val g: Geo) : View(ctx) {
         dialTrack.alpha = (255 * a).toInt()
         c.drawCircle(cx, dcy, r, dialTrack)
         val prog = clamp01(s[Snap.MEDIA_PROG])
-        dialArc.alpha = (255 * a).toInt()
+        val playing = s[Snap.PLAYING] > 0.5f
+        dialArc.color = withAlpha(if (playing) Island.ACCENT else PAUSED, a)
         oval.set(cx - r, dcy - r, cx + r, dcy + r)
         if (prog > 0.002f) c.drawArc(oval, -90f, 360f * prog, false, dialArc)
         val ang = Math.toRadians(360.0 * prog - 90.0)
-        fill.color = withAlpha(Color.WHITE, a)
+        fill.color = withAlpha(if (playing) Color.WHITE else PAUSED_TEXT, a)
         c.drawCircle(cx + r * cos(ang).toFloat(), dcy + r * sin(ang).toFloat(), 11 * d, fill)
 
         drawArt(c, cx, dcy, 64 * d, a)
 
-        if (s[Snap.PLAYING] < 0.5f) {
-            fill.color = withAlpha(0x8C000000.toInt(), a)
-            c.drawCircle(cx, dcy, 24 * d, fill)
+        if (!playing) {
+            // paused: the cover dims and a big play button sits on it
+            fill.color = withAlpha(0x99000000.toInt(), a)
+            c.drawCircle(cx, dcy, 64 * d, fill)
             fill.color = withAlpha(Color.WHITE, a)
+            c.drawCircle(cx, dcy, 28 * d, fill)
+            fill.color = withAlpha(Color.BLACK, a)
             tri.reset()
-            tri.moveTo(cx - 6 * d, dcy - 11 * d)
-            tri.lineTo(cx - 6 * d, dcy + 11 * d)
-            tri.lineTo(cx + 12 * d, dcy)
+            tri.moveTo(cx - 7 * d, dcy - 12 * d)
+            tri.lineTo(cx - 7 * d, dcy + 12 * d)
+            tri.lineTo(cx + 13 * d, dcy)
             tri.close()
             c.drawPath(tri, fill)
         }
@@ -354,7 +368,8 @@ class IslandView(ctx: Context, private val g: Geo) : View(ctx) {
         val sub = if (Island.mediaArtist.isNotEmpty()) "${Island.mediaArtist} · $time" else time
         c.drawText(TextUtils.ellipsize(sub, center13, textW, TextUtils.TruncateAt.END).toString(), cx, g.cy + 418 * d, center13)
         center12.color = withAlpha(0xFF6E7480.toInt(), a)
-        c.drawText("halkayı çevir: sar · ortaya dokun: duraklat", cx, g.cy + 452 * d, center12)
+        val hint = if (playing) "halkayı çevir: sar · ortaya dokun: duraklat" else "duraklatıldı · ortaya dokun: oynat"
+        c.drawText(hint, cx, g.cy + 452 * d, center12)
         c.restore()
     }
 
@@ -488,6 +503,11 @@ class IslandView(ctx: Context, private val g: Geo) : View(ctx) {
             }
         }
         Island.kick()
+    }
+
+    companion object {
+        private const val PAUSED = 0xFF5E6472.toInt()
+        private const val PAUSED_TEXT = 0xFFB4BAC4.toInt()
     }
 
     private fun mmss(sec: Int): String {

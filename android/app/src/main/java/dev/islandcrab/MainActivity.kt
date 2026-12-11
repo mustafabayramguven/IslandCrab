@@ -23,6 +23,7 @@ class MainActivity : Activity() {
     private lateinit var a11yStatus: TextView
     private lateinit var notifStatus: TextView
     private lateinit var demoButton: Button
+    private lateinit var nudgeLabel: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,6 +73,25 @@ class MainActivity : Activity() {
         col.addView(button("Zamanlayıcı 30 sn") { if (ready()) Island.testTimer(30) })
         col.addView(button("Şarj animasyonu") { if (ready()) Island.testCharge() })
 
+        col.addView(section("3 · Konum ince ayarı"))
+        col.addView(
+            text(
+                "Halka kameranın tam ortasında değilse buradan kaydır. Her basışta lensin etrafında birkaç saniye bir halka görünür.",
+                13f, DIM,
+            )
+        )
+        nudgeLabel = text("", 14f, MUTED).also { it.setPadding(0, px(6), 0, 0) }
+        col.addView(nudgeLabel)
+        val row1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        row1.addView(small("↑ Yukarı") { nudge(0f, -0.5f) })
+        row1.addView(small("↓ Aşağı") { nudge(0f, 0.5f) })
+        col.addView(row1)
+        val row2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        row2.addView(small("← Sol") { nudge(-0.5f, 0f) })
+        row2.addView(small("→ Sağ") { nudge(0.5f, 0f) })
+        col.addView(row2)
+        col.addView(button("Sıfırla") { if (ready()) { Island.nudge(this, 0f, 0f, reset = true); refresh() } })
+
         col.addView(section("Nasıl kullanılır"))
         col.addView(
             text(
@@ -100,7 +120,26 @@ class MainActivity : Activity() {
         a11yStatus.setTextColor(if (a11y) GREEN else MUTED)
         notifStatus.text = if (notif) "● Bildirim erişimi açık" else "○ Bildirim erişimi kapalı (müzik, bildirim, arama için)"
         notifStatus.setTextColor(if (notif) GREEN else MUTED)
+        Island.loadNudge(this)
+        nudgeLabel.text = "Kayma: x ${fmt(Island.nudgeX)} dp, y ${fmt(Island.nudgeY)} dp"
         demoButton.text = if (Island.demoMedia) "Medya demosunu kapat" else "Medya demosu (halka + kadran)"
+    }
+
+    private fun nudge(dx: Float, dy: Float) {
+        if (!ready()) return
+        Island.nudge(this, dx, dy)
+        refresh()
+    }
+
+    private fun fmt(v: Float) = if (v == 0f) "0" else String.format("%+.1f", v)
+
+    private fun small(label: String, onClick: () -> Unit) = button(label, onClick).apply {
+        gravity = Gravity.CENTER
+        textAlignment = View.TEXT_ALIGNMENT_CENTER
+        layoutParams = LinearLayout.LayoutParams(0, px(48), 1f).apply {
+            topMargin = px(8)
+            marginEnd = px(8)
+        }
     }
 
     private fun ready(): Boolean {

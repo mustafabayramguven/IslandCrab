@@ -175,6 +175,15 @@ impl Engine {
         });
     }
 
+    /// Play/pause tapped: show it at once instead of waiting for the player's callback.
+    pub fn set_playing(&mut self, playing: bool, now: i64) {
+        if let Some(m) = self.media.as_mut() {
+            m.pos_ms = m.pos_at(now);
+            m.at_ms = now;
+            m.playing = playing;
+        }
+    }
+
     /// `end_ms` <= 0 clears the timer.
     pub fn set_timer(&mut self, end_ms: i64, now: i64) {
         if end_ms <= now {
@@ -624,6 +633,17 @@ mod tests {
         assert_eq!(e.scrub_end(100), 100_000);
         e.frame(1100);
         assert!((e.out[MEDIA_POS_S] - 101.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn pause_freezes_position_at_once() {
+        let mut e = Engine::new();
+        e.set_media(true, 10_000, 100_000, true, 0, 1.0);
+        e.set_playing(false, 5_000);
+        e.frame(9_000);
+        assert_eq!(e.out[PLAYING], 0.0);
+        assert_eq!(e.out[MEDIA_POS_S], 15.0);
+        assert_eq!(e.next_wake(9_000), -1);
     }
 
     #[test]

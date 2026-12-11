@@ -8,12 +8,14 @@ import android.content.IntentFilter
 import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.graphics.Rect
+import android.graphics.RectF
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.view.Choreographer
+import android.view.DisplayCutout
 import android.view.Gravity
 import android.view.View
 import android.view.WindowManager
@@ -240,12 +242,13 @@ class Controller(private val ctx: AccessibilityService) {
     }
 
     private fun measureLens() {
-        var bounds: Rect
-        var cutout: Rect? = null
+        Island.loadNudge(ctx)
+        val bounds: Rect
+        var cutout: DisplayCutout? = null
         if (Build.VERSION.SDK_INT >= 30) {
             val m = wm.currentWindowMetrics
             bounds = m.bounds
-            cutout = m.windowInsets.displayCutout?.boundingRects?.firstOrNull { it.top <= 0 || it.top < bounds.height() / 10 }
+            cutout = m.windowInsets.displayCutout
         } else {
             @Suppress("DEPRECATION")
             val disp = wm.defaultDisplay
@@ -253,17 +256,40 @@ class Controller(private val ctx: AccessibilityService) {
             @Suppress("DEPRECATION")
             disp.getRealSize(size)
             bounds = Rect(0, 0, size.x, size.y)
-            cutout = disp.cutout?.boundingRects?.firstOrNull()
+            cutout = disp.cutout
         }
         screenW = bounds.width()
-        if (cutout != null && !cutout.isEmpty && cutout.width() < screenW / 3) {
-            lensX = cutout.exactCenterX()
-            lensY = cutout.exactCenterY()
+
+        val hole = RectF()
+        var found = false
+        // Best: the cutout's real outline. Its bounds are the hole itself.
+        if (Build.VERSION.SDK_INT >= 31) {
+            val path = cutout?.cutoutPath
+            if (path != null && !path.isEmpty) {
+                path.computeBounds(hole, true)
+                found = hole.width() > 0 && hole.width() < screenW / 3f && hole.top < bounds.height() / 4f
+            }
+        }
+        // Else the bounding rect. It often starts at y=0 while the hole sits lower,
+        // so its centre is too high: take the hole as a circle resting on the rect's bottom.
+        if (!found) {
+            val r = cutout?.boundingRects?.firstOrNull { it.top < bounds.height() / 4 }
+            if (r != null && !r.isEmpty && r.width() < screenW / 3) {
+                val diameter = minOf(r.width(), r.height()).toFloat()
+                hole.set(r.exactCenterX() - diameter / 2, r.bottom - diameter, r.exactCenterX() + diameter / 2, r.bottom.toFloat())
+                found = true
+            }
+        }
+        if (found) {
+            lensX = hole.centerX()
+            lensY = hole.centerY()
         } else {
             // no hole (or a wide notch): sit in the middle of the status bar
             lensX = screenW / 2f
             lensY = statusBarHeight() / 2f
         }
+        lensX += Island.nudgeX * d
+        lensY += Island.nudgeY * d
     }
 
     private fun statusBarHeight(): Int {

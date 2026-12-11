@@ -55,6 +55,26 @@ object Island {
     private var demoPlaying = true
     private const val DEMO_DUR = 201_000L
 
+    // fine position tweak in dp, saved; the cutout data of some phones is a few px off
+    var nudgeX = 0f
+    var nudgeY = 0f
+
+    fun loadNudge(ctx: Context) {
+        val p = ctx.getSharedPreferences("island", Context.MODE_PRIVATE)
+        nudgeX = p.getFloat("nudgeX", 0f)
+        nudgeY = p.getFloat("nudgeY", 0f)
+    }
+
+    fun nudge(ctx: Context, dx: Float, dy: Float, reset: Boolean = false) {
+        nudgeX = if (reset) 0f else nudgeX + dx
+        nudgeY = if (reset) 0f else nudgeY + dy
+        ctx.getSharedPreferences("island", Context.MODE_PRIVATE).edit()
+            .putFloat("nudgeX", nudgeX).putFloat("nudgeY", nudgeY).apply()
+        controller?.relayout()
+        // a ring around the lens for a few seconds, to line it up against the camera
+        if (controller != null) testCharge()
+    }
+
     var notif: NotifInfo? = null
     var call: CallInfo? = null
     private var nextId = 1
@@ -79,6 +99,9 @@ object Island {
         val c = mediaController ?: return
         val playing = c.playbackState?.state == PlaybackState.STATE_PLAYING
         if (playing) c.transportControls.pause() else c.transportControls.play()
+        // show it now; the player's own state update follows and corrects us if needed
+        Core.setPlaying(!playing, now())
+        kick()
     }
 
     fun seekTo(pos: Long) {
